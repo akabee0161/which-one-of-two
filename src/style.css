@@ -1,0 +1,94 @@
+/* どれかな？の遊びの見た目。横向きのスマホ・タブレット・PC が主。共通の見た目（タイトル画面・⏏・？・点・はねる／揺れる動き）は src/common/common.css */
+
+/* 上の段（🔊。左右の ⏏・？ は共通の見た目で角に置く）・真ん中の段（2 枚）・下の段（点の並び） */
+.play-screen {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  row-gap: clamp(8px, 3vmin, 24px);
+  padding-block: max(12px, env(safe-area-inset-top, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+}
+
+.play-top {
+  display: flex;
+  justify-content: center;
+  /* ⏏・？（56px）と同じ高さの段にして、絵と重ならないようにする */
+  min-height: 56px;
+}
+
+.replay {
+  width: clamp(56px, 13vmin, 88px);
+  height: clamp(56px, 13vmin, 88px);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: clamp(1.6rem, 6vmin, 2.6rem);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
+}
+
+.replay:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.18);
+}
+
+/* 2 枚は横に並べ、画面に収まる範囲で大きくする（正方形に近いカード） */
+.cards {
+  --gap: clamp(16px, 6vmin, 64px);
+  --pad: clamp(6px, 1.5vmin, 14px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.card {
+  /* 横は 2 枚と間で幅に収め、縦は段の高さに収める */
+  width: min(calc((100% - var(--gap)) / 2), 100%, 60vh);
+  height: 100%;
+  max-height: calc((100vw - 24px - var(--gap)) / 2);
+  min-height: 120px;
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: clamp(16px, 4vmin, 32px);
+  background: #ffffff;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.12);
+  cursor: pointer;
+}
+
+/* 絵はカードの余白の内側に、絶対配置で収める（高さの % が効かず、下にはみ出すため） */
+.card img {
+  position: absolute;
+  inset: var(--pad);
+  width: calc(100% - 2 * var(--pad));
+  height: calc(100% - 2 * var(--pad));
+  object-fit: contain;
+  /* 絵ではなくボタンが触れられるように。長押しで画像のメニューが出ないように */
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.card:focus-visible,
+.replay:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.play-bottom {
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replay:active {
+    transform: none;
+  }
+}
