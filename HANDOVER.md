@@ -8,6 +8,7 @@
 3. ひな形を作り、残りの 8 本を作って公開する ← 今ここ
 段階: 実装（7 タスク中 6）
 次にやること:
+- 「とじる」ボタンの色（文字との濃さの差が足りない）を直すか、依頼者に確かめて決める
 - 本番に出たことを確かめる
 - ankardo の計画 docs/superpowers/plans/2026-11-27-which-one-2.md の Task 7（カタログ登録・`develop` のプレビュー・作業ページのリンク）。計画の slug `which-one-2` は `which-one-of-two` に読み替える
 
@@ -16,3 +17,9 @@
 - 遊びは実装済み（`src/game/questions.ts`・`game.ts`・`src/style.css`）。決まりは `CLAUDE.md` の「このゲームの遊びの決まり」
 - 素材（`public/chiiku/`）は、ankardo の `scripts/copy-assets.sh chiiku . --no-cry` で入れたもの（コピー元は `chiiku-assets.md`）
 - slug は、計画の `which-one-2` から `which-one-of-two` に変えた（依頼者の判断。「2」が何の数か分からないため）。4 択のゲームも同じ付け方で `which-one-of-four` にする
+
+## 直していない申し送り
+
+- `buildQuestions` が例外を出すと、「つづける」で区切りの画面のまま止まる（21 種類の素材では起きない）
+- カードの大きさに vh・vw を使っている（dvh ではない）。スマホでアドレスバーが縮むときの見え方は未確認
+- 音の鳴り終わりの知らせが届かないときは、音の長さ + 3 秒（`END_GRACE_MS`）で先へ進める。原因そのものは未確定

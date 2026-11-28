@@ -2,6 +2,7 @@
 // 正解: 絵がはね、点が 1 つ灯り、正解の音 → 「そう、〇〇！」。鳴り終わって NEXT_GAP_MS 後に次の問題。
 // 不正解: 絵が少し揺れ、やさしい音。絵は消さない（2 択で消すと、残った方が正解だと分かってしまう）。
 
+import { attachActivate } from '../common/activate';
 import { type ItemsFile, assetUrl } from '../common/assets';
 import type { AudioPlayer } from '../common/audio';
 import { WIGGLE_MS, createBouncer } from '../common/bounce';
@@ -71,15 +72,8 @@ export function startGame(root: HTMLElement, deps: GameDeps): void {
   replay.className = 'replay';
   replay.setAttribute('aria-label', 'もういちど きく');
   replay.textContent = '🔊';
-  replay.addEventListener('pointerdown', (e) => {
-    if (e.button > 0 || locked) return;
-    ask();
-  });
-  replay.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
-      e.preventDefault();
-      if (!locked) ask();
-    }
+  attachActivate(replay, () => {
+    if (!locked) ask();
   });
 
   const dots = createProgressDots(ROUND_SIZE);
@@ -159,19 +153,8 @@ export function startGame(root: HTMLElement, deps: GameDeps): void {
       img.alt = '';
       img.draggable = false;
       card.append(img);
-      // 子どもは指をすべらせて触ることが多い。click は指が動くと起きないので、触れた瞬間に選ぶ
-      card.addEventListener('pointerdown', (e) => {
-        // PC の右クリック・中クリックでは選ばない（タッチ・ペン・左クリックは button 0）
-        if (e.button > 0) return;
-        choose(question, item, card);
-      });
-      // キーボード（PC）: Enter・スペース。押しっぱなしの繰り返しでは選ばない
-      card.addEventListener('keydown', (e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
-          e.preventDefault();
-          choose(question, item, card);
-        }
-      });
+      // 子どもは指をすべらせて触ることが多い。click は指が動くと起きないので、触れた瞬間に選ぶ（キーボード・支援技術にも応える）
+      attachActivate(card, () => choose(question, item, card));
       return card;
     });
     cardsRow.replaceChildren(...buttons);

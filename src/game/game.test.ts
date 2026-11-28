@@ -173,6 +173,27 @@ describe('startGame', () => {
     expect(dotsOn()).toBe(1);
   });
 
+  it('answers a click that comes alone (assistive technology), but not the click after a touch', async () => {
+    const wrong = wrongCard();
+    const card = answerCard();
+    if (!wrong || !card) throw new Error('no cards');
+    fire(wrong, 'pointerdown');
+    fire(wrong, 'pointerup');
+    wrong.click();
+    // 触れた操作の click では、不正解の音が 2 度鳴らない
+    expect(fake.audio.play).toHaveBeenCalledTimes(1 + 1);
+    card.click();
+    expect(dotsOn()).toBe(1);
+  });
+
+  it('asks again on a lone click of the replay button', () => {
+    const replay = root.querySelector<HTMLButtonElement>('.replay');
+    if (!replay) throw new Error('no replay');
+    const before = fake.audio.play.mock.calls.length;
+    replay.click();
+    expect(fake.audio.play.mock.calls.length).toBe(before + 1);
+  });
+
   it('shows the round end after 5 right answers; continue starts a new round, quit exits once', async () => {
     for (let i = 0; i < 5; i++) await solveCurrent();
     const end = root.querySelector('.round-end');
