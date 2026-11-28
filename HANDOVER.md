@@ -8,7 +8,7 @@
 3. ひな形を作り、残りの 8 本を作って公開する ← 今ここ
 段階: 実装（7 タスク中 6）
 次にやること:
-- 依頼者が `feat/which-one-of-two` → `main` の PR をマージし、デプロイの成功を確かめる（マージで本番に出る）
+- 本番に出たことを確かめる
 - ankardo の計画 docs/superpowers/plans/2026-11-27-which-one-2.md の Task 7（カタログ登録・`develop` のプレビュー・作業ページのリンク）。計画の slug `which-one-2` は `which-one-of-two` に読み替える
 
 ## 今の状態
