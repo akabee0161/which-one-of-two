@@ -194,6 +194,24 @@ describe('startGame', () => {
     expect(fake.audio.play.mock.calls.length).toBe(before + 1);
   });
 
+  it('closes the notice opened during the wait after the 5th answer, so it is not open when "continue" comes back', async () => {
+    for (let i = 0; i < 4; i++) await solveCurrent();
+    const card = answerCard();
+    if (!card) throw new Error('no answer card');
+    fire(card, 'pointerdown');
+    await fake.finish();
+    // 声の後の待ち（NEXT_GAP_MS）の間に、「？」を開く
+    root.querySelector<HTMLButtonElement>('.help-button')?.click();
+    expect(root.querySelector<HTMLElement>('.help-dialog')?.hidden).toBe(false);
+    await vi.advanceTimersByTimeAsync(NEXT_GAP_MS);
+    expect(root.querySelector('.round-end')).not.toBeNull();
+    root.querySelector<HTMLButtonElement>('.continue-button')?.click();
+    expect(root.querySelector<HTMLElement>('.help-dialog')?.hidden).toBe(true);
+    for (const el of root.querySelectorAll('.play-screen > *')) {
+      expect(el.hasAttribute('inert')).toBe(false);
+    }
+  });
+
   it('shows the round end after 5 right answers; continue starts a new round, quit exits once', async () => {
     for (let i = 0; i < 5; i++) await solveCurrent();
     const end = root.querySelector('.round-end');

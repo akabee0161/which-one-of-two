@@ -97,6 +97,8 @@ export function startGame(root: HTMLElement, deps: GameDeps): void {
       return;
     }
     stopAll();
+    // 正解の後の待ちの間に「？」を開いていたら、画面が替わる前に閉じる（「つづける」で戻ったとき開いたまま出ないように）
+    help.closeIfOpen();
     showRoundEnd(root, {
       total: ROUND_SIZE,
       audio,
