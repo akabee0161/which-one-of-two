@@ -6,10 +6,10 @@
 1. 共通素材を作る（forge のコピー・21 種類の絵・声・鳴き声・copy-assets.sh）（完了）
 2. なまえタッチを作って公開する（完了）
 3. ひな形を作り、残りの 8 本を作って公開する ← 今ここ
-段階: 実装（7 タスク中 6）
+段階: 実装（8 本中 1 本）
 次にやること:
-- 本番に出たことを確かめる
-- ankardo の計画 docs/superpowers/plans/2026-11-27-which-one-2.md の Task 7（カタログ登録・`develop` のプレビュー・作業ページのリンク）。計画の slug `which-one-2` は `which-one-of-two` に読み替える
+- このゲームは公開・カタログ登録・`develop` のプレビューまで済み。作業ページ（personal-work-hub）の PR #9（プレビューのリンク）が依頼者のマージ待ち
+- このゲームの `src/common/` で直した 5 件（`audio.ts`・`exit-button.ts`・`common.css`・`activate.ts`・`help.ts`）を、ankardo のひな形に入れる（ankardo の HANDOVER.md に記載）
 
 ## 今の状態
 
