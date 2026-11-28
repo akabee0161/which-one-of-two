@@ -22,14 +22,22 @@ export function attachActivate(el: HTMLElement, onActivate: () => void): void {
     }, CLICK_FOLLOW_MS);
   };
 
+  // 押した操作の終わり（pointerup か pointercancel）。どちらかが来たら両方を外す（片方が document に残らないように）
+  const pressEnded = () => {
+    document.removeEventListener('pointerup', pressEnded);
+    document.removeEventListener('pointercancel', pressEnded);
+    releaseSoon();
+  };
+
   el.addEventListener('pointerdown', (e) => {
     // PC の右クリック・中クリックでは起動しない（タッチ・ペン・左クリックは button 0）
     if (e.button > 0) return;
     handled();
     onActivate();
+    // マウスで押して要素の外で離すと、pointerup は el に届かない。document でも受けて、期限を必ず設ける
+    document.addEventListener('pointerup', pressEnded);
+    document.addEventListener('pointercancel', pressEnded);
   });
-  el.addEventListener('pointerup', releaseSoon);
-  el.addEventListener('pointercancel', releaseSoon);
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
@@ -39,6 +47,8 @@ export function attachActivate(el: HTMLElement, onActivate: () => void): void {
     onActivate();
   });
   el.addEventListener('keyup', releaseSoon);
+  // キーを押したまま Tab などでほかへ移ると、keyup は el に来ない。フォーカスが外れたときも期限を設ける
+  el.addEventListener('blur', releaseSoon);
   el.addEventListener('click', () => {
     if (followed) {
       // pointerdown・keydown で処理済みの操作の続き

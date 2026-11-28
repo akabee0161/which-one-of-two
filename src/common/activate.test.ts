@@ -18,7 +18,10 @@ describe('attachActivate', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    document.body.replaceChildren();
     el = document.createElement('button');
+    // 実際の画面と同じく、要素は document の中に置く（pointerup が document まで届く）
+    document.body.append(el);
     fn = vi.fn();
     attachActivate(el, fn);
   });
@@ -62,6 +65,60 @@ describe('attachActivate', () => {
   it('fires on a click that came alone (assistive technology)', () => {
     el.click();
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('still fires on a lone click after a mouse press released outside the element', () => {
+    pointer(el, 'pointerdown');
+    pointer(document.body, 'pointerup'); // 要素の外で離した（el の pointerup は来ない）
+    vi.advanceTimersByTime(CLICK_FOLLOW_MS);
+    el.click();
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves no listener on document after a press ends (pointerup or pointercancel)', () => {
+    // document に今付いているリスナーを、種類とコールバックの組で数える（once では外れない実装も見逃さないように、
+    // once の指定は数えず、removeEventListener で外したものだけを外れたとみなす）
+    const live = new Set<string>();
+    const ids = new Map<unknown, number>();
+    const keyOf = (type: string, listener: unknown) => {
+      if (!ids.has(listener)) ids.set(listener, ids.size);
+      return `${type}#${ids.get(listener)}`;
+    };
+    const add = vi
+      .spyOn(document, 'addEventListener')
+      .mockImplementation((type, listener) => void live.add(keyOf(type, listener)));
+    const remove = vi
+      .spyOn(document, 'removeEventListener')
+      .mockImplementation((type, listener) => void live.delete(keyOf(type, listener)));
+    // document へ上がる pointerup・pointercancel は、付いているコールバックを手で呼んで届ける
+    const end = (type: 'pointerup' | 'pointercancel') => {
+      for (const [t, listener] of add.mock.calls) {
+        if (t === type && live.has(keyOf(t, listener)))
+          (listener as EventListener)(new Event(type));
+      }
+    };
+    try {
+      pointer(el, 'pointerdown');
+      expect(live.size).toBe(2);
+      end('pointerup');
+      expect([...live]).toEqual([]);
+      pointer(el, 'pointerdown');
+      expect(live.size).toBe(2);
+      end('pointercancel');
+      expect([...live]).toEqual([]);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
+  it('still fires on a lone click after Enter was pressed and focus left before the key was released', () => {
+    el.focus();
+    key(el, 'keydown', 'Enter');
+    el.blur(); // Tab などでほかへ移った（keyup は el に来ない）
+    vi.advanceTimersByTime(CLICK_FOLLOW_MS);
+    el.click();
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 
   it('still fires on a lone click after a touch that slid away (no click followed)', () => {

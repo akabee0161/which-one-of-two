@@ -144,6 +144,12 @@ body {
 
 .help-panel {
   max-width: 28rem;
+  /* 端末の文字を大きくしていると、説明と「とじる」が画面の高さを超える。パネルの中で縦に送れるようにする
+     （画面の上下の余白は .help-dialog の padding 16px ずつ） */
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 20px 24px;
   border-radius: 16px;
   background: #ffffff;

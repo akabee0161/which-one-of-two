@@ -15,24 +15,38 @@ export function createExitButton(onExit: () => void): HTMLButtonElement {
   button.className = 'exit-button';
   button.setAttribute('aria-label', 'おわる（ながおし）');
   button.textContent = '⏏';
-  attachLongPress(button, EXIT_HOLD_MS, onExit);
+  // 押している間に画面が替わった（ボタンが外れた）ときは終えない。替わった先の画面を、後からタイトルへ戻さないように
+  const exitIfShown = () => {
+    if (button.isConnected) onExit();
+  };
+  attachLongPress(button, EXIT_HOLD_MS, exitIfShown);
 
-  // キーボード: Enter・スペースを EXIT_HOLD_MS 押し続けたら終える。離す・フォーカスが外れると取り消す
+  // キーボード: Enter・スペースを EXIT_HOLD_MS 押し続けたら終える。押し始めたキーを離す・フォーカスが外れると取り消す
+  // （Shift など、ほかのキーを離しても取り消さない）
   let keyTimer: ReturnType<typeof setTimeout> | undefined;
+  let heldKey: string | undefined;
   const cancelKey = () => {
     clearTimeout(keyTimer);
     keyTimer = undefined;
+    heldKey = undefined;
+    document.removeEventListener('keyup', keyUp);
   };
+  // 押している間に画面が替わると、フォーカスが外れて keyup はボタンに届かない。document で受ける
+  // （ボタンの keyup も document まで上がってくる）
+  function keyUp(ev: KeyboardEvent) {
+    if (ev.key === heldKey) cancelKey();
+  }
   button.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     ev.preventDefault();
     if (ev.repeat || keyTimer !== undefined) return;
+    heldKey = ev.key;
+    document.addEventListener('keyup', keyUp);
     keyTimer = setTimeout(() => {
-      keyTimer = undefined;
-      onExit();
+      cancelKey();
+      exitIfShown();
     }, EXIT_HOLD_MS);
   });
-  button.addEventListener('keyup', cancelKey);
   button.addEventListener('blur', cancelKey);
   return button;
 }
