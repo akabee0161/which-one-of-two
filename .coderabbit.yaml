@@ -1,0 +1,10 @@
+# 組織の画面（Organization UI）の設定を引き継ぎ、ここではレビューから外すパスだけを足す。
+# inheritance が無いと、このファイルだけが使われ、画面の設定（日本語・CHILL など）が効かなくなる。
+inheritance: true
+reviews:
+  path_filters:
+    # 共通素材（絵・声・音・一覧・クレジット）は ankardo の shared-assets/chiiku/ のコピーで、手で直さない。
+    # 素材だけで 100 ファイルの上限を超えるため外す（最初の PR で 134 ファイル中 90 が素材）
+    - "!public/chiiku/**"
+    # CI と同じ npm で作るロックファイル（手で書かない）
+    - "!package-lock.json"
