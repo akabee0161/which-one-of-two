@@ -6,10 +6,10 @@
 1. 共通素材を作る（forge のコピー・21 種類の絵・声・鳴き声・copy-assets.sh）（完了）
 2. なまえタッチを作って公開する（完了）
 3. ひな形を作り、残りの 8 本を作って公開する ← 今ここ
-段階: 実装（8 本中 1 本）
+段階: 実装（8 本中 2 本）
 次にやること:
-- このゲームは公開・カタログ登録・`develop` のプレビューまで済み。作業ページ（personal-work-hub）の PR #9（プレビューのリンク）が依頼者のマージ待ち
-- このゲームの `src/common/` で直した 5 件（`audio.ts`・`exit-button.ts`・`common.css`・`activate.ts`・`help.ts`）を、ankardo のひな形に入れる（ankardo の HANDOVER.md に記載）
+- このゲームは公開・カタログ登録・プレビュー・作業ページのリンクまで済み
+- `src/common/` を which-one-of-four と同じ内容に入れ替える直し（5 件＋ひな形の 2 件）を、`develop` に入れる
 
 ## 今の状態
 
