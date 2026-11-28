@@ -107,7 +107,11 @@ export function startGame(root: HTMLElement, deps: GameDeps): void {
       total: ROUND_SIZE,
       audio,
       onContinue: startRound,
-      onQuit: onExit,
+      // 「もういっかい やる？」の途中で押しても、タイトル画面に声が残らないように止める
+      onQuit: () => {
+        audio.stop();
+        onExit();
+      },
     });
   };
 

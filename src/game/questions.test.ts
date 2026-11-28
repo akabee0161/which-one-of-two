@@ -23,43 +23,46 @@ function only(categories: Record<string, number>): ItemsFile {
   };
 }
 
+/** 5 問・各 2 枚・2 枚は別の種類・10 枚とも別・choices に answer が入る */
+function expectValidRound(file: ItemsFile, random: () => number) {
+  const questions = buildQuestions(file, random);
+  expect(questions).toHaveLength(ROUND_SIZE);
+  const ids = questions.flatMap((q) => q.choices.map((c) => c.id));
+  expect(new Set(ids).size).toBe(ROUND_SIZE * 2);
+  for (const q of questions) {
+    expect(q.choices).toHaveLength(2);
+    expect(q.choices[0].category).not.toBe(q.choices[1].category);
+    expect(q.choices).toContain(q.answer);
+  }
+}
+
 describe('buildQuestions', () => {
   it('makes 5 questions of 2 cards from different categories, with 10 different pictures', () => {
-    const questions = buildQuestions(FILE, seeded(1));
-    expect(questions).toHaveLength(ROUND_SIZE);
-    const ids = questions.flatMap((q) => q.choices.map((c) => c.id));
-    expect(new Set(ids).size).toBe(ROUND_SIZE * 2);
-    for (const q of questions) {
-      expect(q.choices).toHaveLength(2);
-      expect(q.choices[0].category).not.toBe(q.choices[1].category);
-      expect(q.choices).toContain(q.answer);
-    }
+    expectValidRound(FILE, seeded(1));
   });
 
   it('always succeeds with the 21 items, whatever the random numbers', () => {
-    for (let seed = 0; seed < 200; seed++) {
-      const questions = buildQuestions(FILE, seeded(seed));
-      expect(questions).toHaveLength(ROUND_SIZE);
-      for (const q of questions) {
-        expect(q.choices[0].category).not.toBe(q.choices[1].category);
-      }
-      expect(new Set(questions.flatMap((q) => q.choices.map((c) => c.id))).size).toBe(10);
-    }
+    for (let seed = 0; seed < 200; seed++) expectValidRound(FILE, seeded(seed));
   });
 
   it('also succeeds when random always returns 0 or almost 1', () => {
-    expect(buildQuestions(FILE, () => 0)).toHaveLength(ROUND_SIZE);
-    expect(buildQuestions(FILE, () => 0.999999)).toHaveLength(ROUND_SIZE);
+    expectValidRound(FILE, () => 0);
+    expectValidRound(FILE, () => 0.999999);
   });
 
   it('puts the answer first about half of the time', () => {
     let first = 0;
+    let firstAll = 0;
     for (let seed = 0; seed < 200; seed++) {
-      const [q] = buildQuestions(FILE, seeded(seed));
-      if (q?.choices[0] === q?.answer) first++;
+      const questions = buildQuestions(FILE, seeded(seed));
+      if (questions[0]?.choices[0] === questions[0]?.answer) first++;
+      firstAll += questions.filter((q) => q.choices[0] === q.answer).length;
     }
     expect(first).toBeGreaterThanOrEqual(60);
     expect(first).toBeLessThanOrEqual(140);
+    // 2 問目以降も偏らない（200 回 × 5 問）
+    expect(firstAll).toBeGreaterThanOrEqual(400);
+    expect(firstAll).toBeLessThanOrEqual(600);
   });
 
   it('names the shortage: only one category', () => {

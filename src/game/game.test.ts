@@ -188,9 +188,12 @@ describe('startGame', () => {
     expect(playedUrls()[playedUrls().length - 1]).toMatch(/\/voice\/ask-/);
 
     for (let i = 0; i < 5; i++) await solveCurrent();
+    const stops = fake.audio.stop.mock.calls.length;
     root.querySelector<HTMLButtonElement>('.quit-button')?.click();
     root.querySelector<HTMLButtonElement>('.quit-button')?.click();
     expect(onExit).toHaveBeenCalledTimes(1);
+    // 「もういっかい やる？」が、タイトル画面で鳴り続けないように
+    expect(fake.audio.stop.mock.calls.length).toBe(stops + 1);
   });
 
   it('stops the sound and exits when the exit button is held during the voice; never moves on', async () => {
@@ -198,7 +201,10 @@ describe('startGame', () => {
     if (!card) throw new Error('no answer card');
     fire(card, 'pointerdown');
     await flush();
-    expect(fake.pending).toHaveLength(1);
+    // 正解の音を鳴らし終え、「そう、〇〇！」の途中にする
+    fake.pending.shift()?.resolve(true);
+    await flush();
+    expect(fake.pending.map((p) => p.url)).toEqual([`/chiiku/voice/ok-${card.dataset.id}.wav`]);
     const exit = root.querySelector('.exit-button');
     if (!exit) throw new Error('no exit button');
     fire(exit, 'pointerdown');
@@ -240,6 +246,23 @@ describe('startGame', () => {
     await vi.advanceTimersByTimeAsync(NEXT_GAP_MS);
     expect(answerId()).not.toBe(first);
     expect(root.textContent).not.toMatch(/読み込め|エラー|HTTP/);
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it('keeps playing when the question voice and the soft sound cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.audio.play.mockRejectedValue(new Error('HTTP 404'));
+    const replay = root.querySelector('.replay');
+    const wrong = wrongCard();
+    if (!replay || !wrong) throw new Error('no buttons');
+    fire(replay, 'pointerdown');
+    fire(wrong, 'pointerdown');
+    await flush();
+    expect(console.error).toHaveBeenCalledTimes(2);
+    expect(root.textContent).not.toMatch(/読み込め|エラー|HTTP/);
+    const first = answerId();
+    await solveCurrent();
+    expect(answerId()).not.toBe(first);
   });
 
   it('asks again with the replay button, but not while the answer is being praised', async () => {
