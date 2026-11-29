@@ -18,6 +18,8 @@ export function attachLongPress(el: HTMLElement, ms: number, onFire: () => void)
   const cancel = () => {
     held = false;
     pressId = undefined;
+    document.removeEventListener('pointerup', end);
+    document.removeEventListener('pointercancel', end);
     if (timer !== null) {
       clearTimeout(timer);
       timer = null;
@@ -27,14 +29,17 @@ export function attachLongPress(el: HTMLElement, ms: number, onFire: () => void)
     if (held) return;
     held = true;
     pressId = idOf(e);
+    // 押している間に画面が替わって el が外れると、指を離した pointerup は el に届かない。document でも受ける
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
     timer = setTimeout(() => {
       timer = null;
       onFire();
     }, ms);
   };
-  const end = (e: Event) => {
+  function end(e: Event) {
     if (held && idOf(e) === pressId) cancel();
-  };
+  }
   // タッチでは、指は押した要素に捕まえられたままになり、外へ出ても pointerleave が来ない。
   // 動いた位置が要素の外なら、取り消す
   const move = (e: Event) => {

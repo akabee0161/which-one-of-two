@@ -54,6 +54,9 @@ function defaultContext(): ContextLike {
 /** 音の長さを過ぎても鳴り終わりの知らせが来ないとき、先へ進めるまでの余裕 */
 export const END_GRACE_MS = 3000;
 
+/** 1 つの音の取得からデコードまでの期限。過ぎたら読み込めなかったことにする（次のタッチでやり直す） */
+export const LOAD_TIMEOUT_MS = 10000;
+
 export function createAudio(deps: AudioDeps = {}): AudioPlayer {
   let context: ContextLike | undefined = deps.context;
   const fetchFn: FetchLike = deps.fetchFn ?? ((url) => fetch(url));
@@ -116,13 +119,22 @@ export function createAudio(deps: AudioDeps = {}): AudioPlayer {
   const load = (url: string): Promise<unknown> => {
     let pending = decoded.get(url);
     if (!pending) {
-      pending = (async () => {
+      const loading = (async () => {
         const res = await fetchFn(url);
         if (!res.ok) {
           throw new Error(`${url}: 読み込めない（HTTP ${res.status}）`);
         }
         return ctx().decodeAudioData(await res.arrayBuffer());
       })();
+      // 受信が途中で止まると、いつまでも終わらない（正解の後、次の問題へ進めなくなる）。期限を過ぎたら失敗にする
+      let limit: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<never>((_, reject) => {
+        limit = setTimeout(
+          () => reject(new Error(`${url}: 読み込めない（${LOAD_TIMEOUT_MS}ms を過ぎた）`)),
+          LOAD_TIMEOUT_MS,
+        );
+      });
+      pending = Promise.race([loading, timedOut]).finally(() => clearTimeout(limit));
       decoded.set(url, pending);
       // 失敗したものは覚えない（次のタッチでやり直せるように）
       pending.catch(() => decoded.delete(url));
