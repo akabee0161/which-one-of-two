@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioPlayer } from '../common/audio';
 import { NEXT_GAP_MS, startGame } from './game';
 import { ITEMS_21, seeded } from './test-helpers';
@@ -45,7 +45,7 @@ describe('startGame', () => {
   let root: HTMLElement;
   let fake: ReturnType<typeof fakeAudio>;
   let audio: AudioPlayer;
-  let onExit: ReturnType<typeof vi.fn>;
+  let onExit: Mock<() => void>;
 
   const cards = () => [...root.querySelectorAll<HTMLButtonElement>('.card')];
   const dotsOn = () => root.querySelectorAll('.dot.on').length;
