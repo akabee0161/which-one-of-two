@@ -92,6 +92,12 @@ body {
   margin: 0;
 }
 
+/* 詳細クレジットへのリンク。小さな字のまま、色は本文に合わせて下線を付ける */
+.credits a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .start-button:active {
     transform: none;
@@ -111,8 +117,8 @@ body {
   top: max(8px, env(safe-area-inset-top, 0px));
   right: max(8px, env(safe-area-inset-right, 0px));
   z-index: 1;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: rgb(59 47 30 / 0.1);
@@ -144,6 +150,12 @@ body {
 
 .help-panel {
   max-width: 28rem;
+  /* 端末の文字を大きくしていると、説明と「とじる」が画面の高さを超える。パネルの中で縦に送れるようにする
+     （画面の上下の余白は .help-dialog の padding 16px ずつ） */
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 20px 24px;
   border-radius: 16px;
   background: #ffffff;

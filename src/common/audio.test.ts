@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { END_GRACE_MS, createAudio } from './audio';
+import { END_GRACE_MS, LOAD_TIMEOUT_MS, createAudio } from './audio';
 
 class FakeSource {
   buffer: unknown = null;
@@ -69,7 +69,7 @@ describe('play', () => {
   it('plays the decoded file', async () => {
     const { audio, context, fetchFn } = makeAudio();
     await audio.play('chiiku/voice/dog.wav');
-    expect(fetchFn).toHaveBeenCalledWith('chiiku/voice/dog.wav');
+    expect(fetchFn).toHaveBeenCalledWith('chiiku/voice/dog.wav', expect.anything());
     const source = context.sources.at(-1);
     expect(source?.start).toHaveBeenCalledTimes(1);
     expect(source?.connect).toHaveBeenCalledWith(context.destination);
@@ -346,6 +346,58 @@ describe('playToEnd', () => {
       await expect(done).resolves.toBe(true);
       await vi.advanceTimersByTimeAsync(60000);
       expect(lastSource(context).stopCalls).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('rejects when loading the file takes longer than LOAD_TIMEOUT_MS, and tries again next time', async () => {
+    vi.useFakeTimers();
+    try {
+      const context = new FakeContext();
+      let stall = true;
+      const fetchFn = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        // 本文の受信が止まったまま
+        arrayBuffer: () =>
+          stall ? new Promise<ArrayBuffer>(() => {}) : Promise.resolve(new ArrayBuffer(4)),
+      }));
+      const audio = createAudio({ context: context as never, fetchFn: fetchFn as never });
+      const result = audio.playToEnd('slow.wav');
+      const settled = expect(result).rejects.toThrow(/slow\.wav/);
+      await vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS);
+      await settled;
+      stall = false;
+      void audio.play('slow.wav');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('aborts the request when LOAD_TIMEOUT_MS passes', async () => {
+    vi.useFakeTimers();
+    try {
+      const context = new FakeContext();
+      let signal: AbortSignal | undefined;
+      const fetchFn = vi.fn(async (_url: string, init?: { signal?: AbortSignal }) => {
+        signal = init?.signal;
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: () => new Promise<ArrayBuffer>(() => {}),
+        };
+      });
+      const audio = createAudio({ context: context as never, fetchFn: fetchFn as never });
+      const result = audio.playToEnd('slow.wav');
+      const settled = expect(result).rejects.toThrow(/slow\.wav/);
+      await vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS - 1);
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await settled;
+      expect(signal?.aborted).toBe(true);
     } finally {
       vi.useRealTimers();
     }

@@ -22,6 +22,22 @@ describe('showTitle', () => {
     expect(root.textContent).toContain('VOICEVOX:ずんだもん');
   });
 
+  it('shows a credit line with href as a link that opens in a new tab', () => {
+    showTitle(root, {
+      title: 't',
+      credits: ['VOICEVOX:ずんだもん', { text: 'くわしい出典', href: 'credits.html' }],
+      onStart: () => {},
+    });
+    const links = root.querySelectorAll('.credits a');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.textContent).toBe('くわしい出典');
+    expect(links[0]?.getAttribute('href')).toBe('credits.html');
+    expect(links[0]?.getAttribute('target')).toBe('_blank');
+    expect(links[0]?.getAttribute('rel')).toBe('noopener');
+    // 字だけの行はリンクにならない
+    expect(root.querySelectorAll('.credits p')).toHaveLength(2);
+  });
+
   it('unlock is called inside the start tap, before onStart', () => {
     const order: string[] = [];
     showTitle(root, {
@@ -56,6 +72,27 @@ describe('showTitle', () => {
     button?.click();
     button?.click();
     expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts when the finger is lifted (pointerup) without a click, and only once with the click that follows', () => {
+    const onStart = vi.fn();
+    const unlock = vi.fn();
+    showTitle(root, { title: 't', credits: [], unlock, onStart });
+    const button = root.querySelector<HTMLElement>('.start-button');
+    const up = new Event('pointerup', { bubbles: true }) as Event & { button: number };
+    up.button = 0;
+    button?.dispatchEvent(up);
+    expect(unlock).toHaveBeenCalledTimes(1);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    button?.click();
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start on pointerdown alone (iOS Safari allows the audio unlock only after the finger is lifted)', () => {
+    const onStart = vi.fn();
+    showTitle(root, { title: 't', credits: [], onStart });
+    root.querySelector('.start-button')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(onStart).not.toHaveBeenCalled();
   });
 
   it('shows no credit line when there are no credits', () => {

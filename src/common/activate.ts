@@ -22,23 +22,46 @@ export function attachActivate(el: HTMLElement, onActivate: () => void): void {
     }, CLICK_FOLLOW_MS);
   };
 
+  // 押し始めた指の ID と、押し始めたキー。別の指・別のキーを離しても、期限を始めない
+  // （テストなど pointerId の無いイベントでは undefined どうしで一致する）
+  let pressId: number | undefined;
+  let heldKey: string | undefined;
+
+  // 押した操作の終わり（pointerup か pointercancel）。どちらかが来たら両方を外す（片方が document に残らないように）
+  const pressEnded = (e: Event) => {
+    if ((e as PointerEvent).pointerId !== pressId) return;
+    document.removeEventListener('pointerup', pressEnded);
+    document.removeEventListener('pointercancel', pressEnded);
+    releaseSoon();
+  };
+
   el.addEventListener('pointerdown', (e) => {
     // PC の右クリック・中クリックでは起動しない（タッチ・ペン・左クリックは button 0）
     if (e.button > 0) return;
     handled();
+    pressId = e.pointerId;
     onActivate();
+    // マウスで押して要素の外で離すと、pointerup は el に届かない。document でも受けて、期限を必ず設ける
+    document.addEventListener('pointerup', pressEnded);
+    document.addEventListener('pointercancel', pressEnded);
   });
-  el.addEventListener('pointerup', releaseSoon);
-  el.addEventListener('pointercancel', releaseSoon);
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
     // 押しっぱなしの繰り返しでは起動しない
     if (e.repeat) return;
     handled();
+    heldKey = e.key;
     onActivate();
   });
-  el.addEventListener('keyup', releaseSoon);
+  // 押し始めたキーを離したときだけ、期限を始める（Shift などほかのキーでは始めない）
+  el.addEventListener('keyup', (e) => {
+    if (e.key !== heldKey) return;
+    heldKey = undefined;
+    releaseSoon();
+  });
+  // キーを押したまま Tab などでほかへ移ると、keyup は el に来ない。フォーカスが外れたときも期限を設ける
+  el.addEventListener('blur', releaseSoon);
   el.addEventListener('click', () => {
     if (followed) {
       // pointerdown・keydown で処理済みの操作の続き
