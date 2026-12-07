@@ -92,6 +92,12 @@ body {
   margin: 0;
 }
 
+/* 詳細クレジットへのリンク。小さな字のまま、色は本文に合わせて下線を付ける */
+.credits a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .start-button:active {
     transform: none;
@@ -111,8 +117,8 @@ body {
   top: max(8px, env(safe-area-inset-top, 0px));
   right: max(8px, env(safe-area-inset-right, 0px));
   z-index: 1;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: rgb(59 47 30 / 0.1);
